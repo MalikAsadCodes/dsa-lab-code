@@ -2,7 +2,7 @@
 #define MAX 100    // size of the stack and queue arrays
 
 // =====================================================
-//      BASIC AVL / BST FUNCTIONS (ONE SET FOR ALL TREES)
+//        BASIC BST FUNCTIONS (ONE SET FOR ALL TREES)
 // =====================================================
 
 // find(): looks for item.
@@ -73,253 +73,208 @@ void func::find(node *root, int item, node **par, node **loc)
     *par = ptrsave;
 }
 
-// insert(): AVL insert (book code, recursive), one insert for all trees.
-//   *ht_inc = 1 means the height of this subtree increased.
-//   Normal / Reverse BST: a duplicate only increases count (Q1)
-//   Student BST: Roll No must be unique, then name, age, marks are asked (Q4)
-node* func::insert(node *pptr, int item, int *ht_inc)
-{
-    int side;                           // 1 = go left, 2 = go right
+// insert(): recursive BST insertion.
 
-    if (pptr == NULL)                   // empty spot: make the new node here
+
+node* func::insert(node *root, int item, int *ht_inc)
+{
+    node *tmp;
+
+    if (root == NULL)
     {
-        pptr = new node;
-        pptr->info = item;
-        pptr->count = 1;
-        pptr->lchild = NULL;
-        pptr->rchild = NULL;
-        pptr->balance = 0;
-        if (type == 3)                  // student details
+        tmp = new node;
+        tmp->info = item;
+        tmp->count = 1;
+        tmp->name = "";
+        tmp->age = 0;
+        tmp->marks = 0;
+        tmp->balance = 0;
+        tmp->lchild = NULL;
+        tmp->rchild = NULL;
+
+        if (type == 3)
         {
             cout << "Enter Name (one word): ";
-            cin >> pptr->name;
+            cin >> tmp->name;
             cout << "Enter Age: ";
-            cin >> pptr->age;
+            cin >> tmp->age;
             cout << "Enter Marks: ";
-            cin >> pptr->marks;
+            cin >> tmp->marks;
         }
-        *ht_inc = 1;                    // height increased
-        return pptr;
+
+        *ht_inc = 1;
+        return tmp;
     }
 
-    if (item == pptr->info)             // already in tree
+    if (item == root->info)
     {
         if (type == 3)
             cout << "This Roll No already present" << endl;
         else
         {
-            pptr->count++;
-            cout << "Item already present. Count of " << item << " is now " << pptr->count << endl;
+            root->count++;
+            cout << "Item already present. Count of " << item
+                 << " is now " << root->count << endl;
         }
-        *ht_inc = 0;                    // no new node, so no height change
-        return pptr;
+
+        *ht_inc = 0;
+        return root;
     }
 
-    if (type == 2)                      // Reverse BST: bigger goes left
+    if (type == 2)
     {
-        if (item > pptr->info)
-            side = 1;
-        else
-            side = 2;
-    }
-    else                                // Normal / Student BST: smaller goes left
-    {
-        if (item < pptr->info)
-            side = 1;
-        else
-            side = 2;
-    }
-
-    if (side == 1)                      // insert in left subtree
-    {
-        pptr->lchild = insert(pptr->lchild, item, ht_inc);
-        if (*ht_inc == 1)
+        if (item > root->info)
         {
-            switch (pptr->balance)
-            {
-            case -1:                    // was right heavy, now balanced
-                pptr->balance = 0;
-                *ht_inc = 0;
-                break;
-            case 0:                     // was balanced, now left heavy
-                pptr->balance = 1;
-                break;
-            case 1:                     // was left heavy, now +2: pivot node
-                pptr->balance = 2;
-                pptr = rotate(pptr);
-                *ht_inc = 0;
-                break;
-            }
-        }
-    }
-    else                                // insert in right subtree
-    {
-        pptr->rchild = insert(pptr->rchild, item, ht_inc);
-        if (*ht_inc == 1)
-        {
-            switch (pptr->balance)
-            {
-            case 1:                     // was left heavy, now balanced
-                pptr->balance = 0;
-                *ht_inc = 0;
-                break;
-            case 0:                     // was balanced, now right heavy
-                pptr->balance = -1;
-                break;
-            case -1:                    // was right heavy, now -2: pivot node
-                pptr->balance = -2;
-                pptr = rotate(pptr);
-                *ht_inc = 0;
-                break;
-            }
-        }
-    }
-    return pptr;
-}
+            root->lchild = insert(root->lchild, item, ht_inc);
 
-// search(): tells if item is in the tree.
-// Student BST shows the full record (Q4).
-void func::search(node *root, int item)
-{
-    node *parent, *location;
-    find(root, item, &parent, &location);
-    if (location == NULL)
-    {
-        cout << "Item not present in tree" << endl;
-        return;
-    }
-    if (type == 3)
-    {
-        cout << "Roll No : " << location->info << endl;
-        cout << "Name    : " << location->name << endl;
-        cout << "Age     : " << location->age << endl;
-        cout << "Marks   : " << location->marks << endl;
+            if (*ht_inc == 1)
+                balance(root, 1, ht_inc, 1);
+        }
+        else
+        {
+            root->rchild = insert(root->rchild, item, ht_inc);
+
+            if (*ht_inc == 1)
+                balance(root, 2, ht_inc, 1);
+        }
     }
     else
-        cout << item << " is present in tree (count = " << location->count << ")" << endl;
+    {
+        if (item < root->info)
+        {
+            root->lchild = insert(root->lchild, item, ht_inc);
+
+            if (*ht_inc == 1)
+                balance(root, 1, ht_inc, 1);
+        }
+        else
+        {
+            root->rchild = insert(root->rchild, item, ht_inc);
+
+            if (*ht_inc == 1)
+                balance(root, 2, ht_inc, 1);
+        }
+    }
+
+    return root;
 }
 
-// del(): AVL delete, one delete for all trees (iterative).
-// Q1: if count is more than 1, only count goes down.
-// Two children: the node takes the data of its inorder predecessor,
-// and the predecessor node is removed instead (Ma'am's notes).
-// Then we go back up the path and fix balance factors, rotating where needed.
-node* func::del(node *root, int item)
+// del(): delete one occurrence. If count is greater than one,
+// only decrease count. Otherwise delete the node and rebalance on return.
+
+
+// delRange(): delete every value between low and high (inclusive).
+// Works for Normal, Reverse, and Student AVL trees.
+node* func::delRange(node *root, int low, int high)
 {
-    node *stack[MAX];                   // nodes on the path from the root
-    int dir[MAX];                       // 1 = we went left from it, 2 = we went right
-    node *location, *parent, *ptr, *newsub;
-    int top, side, abal;
+    node *ptr;
+    int item;
+
+    
+
+    while (root != NULL)
+    {
+        ptr = root;
+
+        // Find one node whose value is inside the range.
+        while (ptr != NULL)
+        {
+            if (ptr->info >= low && ptr->info <= high)
+                break;
+
+            if (type == 2)      // Reverse tree: bigger values are on the left
+            {
+                if (ptr->info < low)
+                    ptr = ptr->lchild;
+                else
+                    ptr = ptr->rchild;
+            }
+            else                // Normal and Student trees
+            {
+                if (ptr->info < low)
+                    ptr = ptr->rchild;
+                else
+                    ptr = ptr->lchild;
+            }
+        }
+
+        // No value in the range remains.
+        if (ptr == NULL)
+            break;
+
+        // Use the existing AVL deletion function.
+        // Repeating this also removes every duplicate count.
+        item = ptr->info;
+        root = del(root, item);
+    }
+
+    return root;
+}
+
+// Recursive deletion helper. The balance function itself is not recursive.
+// ht_dec tells the parent whether the child subtree became shorter.
+node* func::del(node *root, int item, int *ht_dec)
+{
+    node *tmp;
 
     if (root == NULL)
     {
-        cout << "Tree empty" << endl;
+        *ht_dec = 0;
         return root;
     }
 
-    // 1. walk down to the item and save the path
-    top = -1;
-    location = root;
-    while (location != NULL && location->info != item)
+    if (item == root->info)
     {
-        if (type == 2)                  // Reverse BST: bigger goes left
-        {
-            if (item > location->info)
-                side = 1;
-            else
-                side = 2;
-        }
-        else                            // Normal / Student BST: smaller goes left
-        {
-            if (item < location->info)
-                side = 1;
-            else
-                side = 2;
-        }
-        stack[++top] = location;
-        dir[top] = side;
-        if (side == 1)
-            location = location->lchild;
+        if (root->lchild != NULL && root->rchild != NULL)
+            return case_c(root, ht_dec);
+
+        tmp = root;
+
+        if (root->lchild == NULL && root->rchild == NULL)
+            root = case_a(root, NULL, root);
         else
-            location = location->rchild;
-    }
-    if (location == NULL)
-    {
-        cout << "Item not present in tree" << endl;
-        return root;
-    }
-    if (location->count > 1)            // Q1 duplicate: remove one copy only
-    {
-        location->count--;
-        cout << "One copy deleted. Count of " << item << " is now " << location->count << endl;
+            root = case_b(root, NULL, root);
+
+        delete tmp;
+        *ht_dec = 1;
         return root;
     }
 
-    // 2. two children: copy the inorder predecessor's data, then remove the predecessor
-    if (location->lchild != NULL && location->rchild != NULL)
+    if (type == 2)
     {
-        stack[++top] = location;        // go left once
-        dir[top] = 1;
-        ptr = location->lchild;
-        while (ptr->rchild != NULL)     // then right as far as possible
+        if (item > root->info)
         {
-            stack[++top] = ptr;
-            dir[top] = 2;
-            ptr = ptr->rchild;
-        }
-        location->info = ptr->info;     // copy predecessor's data
-        location->count = ptr->count;
-        location->name = ptr->name;
-        location->age = ptr->age;
-        location->marks = ptr->marks;
-        location = ptr;                 // now remove the predecessor node
-    }
+            root->lchild = del(root->lchild, item, ht_dec);
 
-    // 3. location has no child or one child: same as BST
-    if (top == -1)
-        parent = NULL;
+            if (*ht_dec == 1)
+                balance(root, 1, ht_dec, 2);
+        }
+        else
+        {
+            root->rchild = del(root->rchild, item, ht_dec);
+
+            if (*ht_dec == 1)
+                balance(root, 2, ht_dec, 2);
+        }
+    }
     else
-        parent = stack[top];
-    if (location->lchild == NULL && location->rchild == NULL)   // no child
-        root = case_a(root, parent, location);
-    else                                                        // one child
-        root = case_b(root, parent, location);
-    delete location;
-    cout << item << " deleted" << endl;
-
-    // 4. go back up and fix balance factors
-    while (top != -1)
     {
-        ptr = stack[top];
-        side = dir[top];
-        top--;
-        if (side == 1)                  // left subtree became shorter
-            ptr->balance--;
-        else                            // right subtree became shorter
-            ptr->balance++;
+        if (item < root->info)
+        {
+            root->lchild = del(root->lchild, item, ht_dec);
 
-        if (ptr->balance == 1)          // height of ptr did not change: stop
-            break;
-        if (ptr->balance == -1)
-            break;
-        if (ptr->balance == 0)          // height went down by 1: keep going up
-            continue;
+            if (*ht_dec == 1)
+                balance(root, 1, ht_dec, 2);
+        }
+        else
+        {
+            root->rchild = del(root->rchild, item, ht_dec);
 
-        // balance is +2 or -2: ptr is the pivot node
-        if (ptr->balance == 2)          // remember balance of A (child on heavy side)
-            abal = ptr->lchild->balance;
-        else
-            abal = ptr->rchild->balance;
-        newsub = rotate(ptr);
-        if (top == -1)                  // connect rotated part to the node above
-            root = newsub;
-        else if (dir[top] == 1)
-            stack[top]->lchild = newsub;
-        else
-            stack[top]->rchild = newsub;
-        if (abal == 0)                  // height did not change: stop
-            break;
+            if (*ht_dec == 1)
+                balance(root, 2, ht_dec, 2);
+        }
     }
+
     return root;
 }
 
@@ -353,87 +308,273 @@ node* func::case_b(node *root, node *par, node *loc)
     return root;
 }
 
-// rotate(): pptr is the pivot node (balance +2 or -2).
-// Does the correct AVL rotation (book code) and returns the new root of this part.
-//   A = child of pivot on the heavy side, B = child of A
-node* func::rotate(node *pptr)
+// case_c(): node has two children.
+// Copy the inorder successor record, then physically remove the successor.
+node* func::case_c(node *root, int *ht_dec)
 {
-    node *aptr, *bptr;
+    node *ptr;
 
-    if (pptr->balance == 2)             // left heavy pivot
-    {
-        aptr = pptr->lchild;
-        if (aptr->balance == -1)        // new node in right subtree of A
-        {
-            cout << "Left to Right Rotation" << endl;
-            bptr = aptr->rchild;
-            aptr->rchild = bptr->lchild;
-            bptr->lchild = aptr;
-            pptr->lchild = bptr->rchild;
-            bptr->rchild = pptr;
-            if (bptr->balance == 1)
-                pptr->balance = -1;
-            else
-                pptr->balance = 0;
-            if (bptr->balance == -1)
-                aptr->balance = 1;
-            else
-                aptr->balance = 0;
-            bptr->balance = 0;
-            return bptr;
-        }
-        cout << "Left to Left Rotation" << endl;
-        pptr->lchild = aptr->rchild;
-        aptr->rchild = pptr;
-        if (aptr->balance == 1)
-        {
-            pptr->balance = 0;
-            aptr->balance = 0;
-        }
-        else                            // A was balanced (only after delete)
-        {
-            pptr->balance = 1;
-            aptr->balance = -1;
-        }
-        return aptr;
-    }
+    ptr = root->rchild;
 
-    // right heavy pivot (balance -2)
-    aptr = pptr->rchild;
-    if (aptr->balance == 1)             // new node in left subtree of A
-    {
-        cout << "Right to Left Rotation" << endl;
-        bptr = aptr->lchild;
-        aptr->lchild = bptr->rchild;
-        bptr->rchild = aptr;
-        pptr->rchild = bptr->lchild;
-        bptr->lchild = pptr;
-        if (bptr->balance == -1)
-            pptr->balance = 1;
-        else
-            pptr->balance = 0;
-        if (bptr->balance == 1)
-            aptr->balance = -1;
-        else
-            aptr->balance = 0;
-        bptr->balance = 0;
-        return bptr;
-    }
-    cout << "Right to Right Rotation" << endl;
-    pptr->rchild = aptr->lchild;
-    aptr->lchild = pptr;
-    if (aptr->balance == -1)
-    {
-        pptr->balance = 0;
-        aptr->balance = 0;
-    }
-    else                                // A was balanced (only after delete)
-    {
-        pptr->balance = -1;
-        aptr->balance = 1;
-    }
-    return aptr;
+    while (ptr->lchild != NULL)
+        ptr = ptr->lchild;
+
+    root->info = ptr->info;
+    root->count = ptr->count;
+    root->name = ptr->name;
+    root->age = ptr->age;
+    root->marks = ptr->marks;
+
+    root->rchild = del(root->rchild, ptr->info, ht_dec);
+
+    if (*ht_dec == 1)
+        balance(root, 2, ht_dec, 2);
+
+    return root;
 }
+
+void func::balance(node *&pptr, int side, int* ht_inc, int operation)
+{
+    node* aptr;
+    node* bptr;
+
+    if (side == 1)
+    {
+        if (operation == 1) // INSERTION
+        {
+            switch (pptr->balance)
+            {
+                case -1:
+                    pptr->balance = 0;
+                    *ht_inc = 0;
+                    break;
+
+                case 0:
+                    pptr->balance = 1;
+                    break;
+
+                case 1:
+                    aptr = pptr->lchild;
+
+                    if (aptr->balance == 1)
+                    {
+                        pptr->lchild = aptr->rchild;
+                        aptr->rchild = pptr;
+
+                        pptr->balance = 0;
+                        aptr->balance = 0;
+
+                        pptr = aptr;
+                    }
+                    else
+                    {
+                        bptr = aptr->rchild;
+
+                        aptr->rchild = bptr->lchild;
+                        bptr->lchild = aptr;
+
+                        pptr->lchild = bptr->rchild;
+                        bptr->rchild = pptr;
+
+                        if (bptr->balance == 1)
+                            pptr->balance = -1;
+                        else
+                            pptr->balance = 0;
+
+                        if (bptr->balance == -1)
+                            aptr->balance = 1;
+                        else
+                            aptr->balance = 0;
+
+                        bptr->balance = 0;
+                        pptr = bptr;
+                    }
+
+                    *ht_inc = 0;
+            }
+        }
+        else // DELETION
+        {
+            switch (pptr->balance)
+            {
+                case 1:
+                    pptr->balance = 0;
+                    break;
+
+                case 0:
+                    pptr->balance = -1;
+                    *ht_inc = 0;
+                    break;
+
+                case -1:
+                    aptr = pptr->rchild;
+
+                    if (aptr->balance <= 0)
+                    {
+                        pptr->rchild = aptr->lchild;
+                        aptr->lchild = pptr;
+
+                        if (aptr->balance == 0)
+                        {
+                            pptr->balance = -1;
+                            aptr->balance = 1;
+                            *ht_inc = 0;
+                        }
+                        else
+                        {
+                            pptr->balance = 0;
+                            aptr->balance = 0;
+                        }
+
+                        pptr = aptr;
+                    }
+                    else
+                    {
+                        bptr = aptr->lchild;
+
+                        aptr->lchild = bptr->rchild;
+                        bptr->rchild = aptr;
+
+                        pptr->rchild = bptr->lchild;
+                        bptr->lchild = pptr;
+
+                        if (bptr->balance == -1)
+                            pptr->balance = 1;
+                        else
+                            pptr->balance = 0;
+
+                        if (bptr->balance == 1)
+                            aptr->balance = -1;
+                        else
+                            aptr->balance = 0;
+
+                        bptr->balance = 0;
+                        pptr = bptr;
+                    }
+            }
+        }
+    }
+
+    else if (side == 2)
+    {
+        if (operation == 1) // INSERTION
+        {
+            switch (pptr->balance)
+            {
+                case 1:
+                    pptr->balance = 0;
+                    *ht_inc = 0;
+                    break;
+
+                case 0:
+                    pptr->balance = -1;
+                    break;
+
+                case -1:
+                    aptr = pptr->rchild;
+
+                    if (aptr->balance == -1)
+                    {
+                        pptr->rchild = aptr->lchild;
+                        aptr->lchild = pptr;
+
+                        pptr->balance = 0;
+                        aptr->balance = 0;
+
+                        pptr = aptr;
+                    }
+                    else
+                    {
+                        bptr = aptr->lchild;
+
+                        aptr->lchild = bptr->rchild;
+                        bptr->rchild = aptr;
+
+                        pptr->rchild = bptr->lchild;
+                        bptr->lchild = pptr;
+
+                        if (bptr->balance == -1)
+                            pptr->balance = 1;
+                        else
+                            pptr->balance = 0;
+
+                        if (bptr->balance == 1)
+                            aptr->balance = -1;
+                        else
+                            aptr->balance = 0;
+
+                        bptr->balance = 0;
+                        pptr = bptr;
+                    }
+
+                    *ht_inc = 0;
+            }
+        }
+        
+        else // DELETION
+        {
+            switch (pptr->balance)
+            {
+                case -1:
+                    pptr->balance = 0;
+                    break;
+
+                case 0:
+                    pptr->balance = 1;
+                    *ht_inc = 0;
+                    break;
+
+                case 1:
+                    aptr = pptr->lchild;
+
+                    if (aptr->balance >= 0)
+                    {
+                        pptr->lchild = aptr->rchild;
+                        aptr->rchild = pptr;
+
+                        if (aptr->balance == 0)
+                        {
+                            pptr->balance = 1;
+                            aptr->balance = -1;
+                            *ht_inc = 0;
+                        }
+                        else
+                        {
+                            pptr->balance = 0;
+                            aptr->balance = 0;
+                        }
+
+                        pptr = aptr;
+                    }
+                    else
+                    {
+                        bptr = aptr->rchild;
+
+                        aptr->rchild = bptr->lchild;
+                        bptr->lchild = aptr;
+
+                        pptr->lchild = bptr->rchild;
+                        bptr->rchild = pptr;
+
+                        if (bptr->balance == 1)
+                            pptr->balance = -1;
+                        else
+                            pptr->balance = 0;
+
+                        if (bptr->balance == -1)
+                            aptr->balance = 1;
+                        else
+                            aptr->balance = 0;
+
+                        bptr->balance = 0;
+                        pptr = bptr;
+                    }
+            }
+        }
+    }
+}
+
+
 
 void func::preorder(node *ptr)      // root, left, right
 {
@@ -598,50 +739,45 @@ void func::showLeaves(node *ptr)
 node* func::delLeaves(node *root)
 {
     node *stack[MAX];
-    node *ptr, *child;
-    int top;
+    node *ptr;
+    int values[MAX], counts[MAX];
+    int top, total, i, j;
 
-    if (root == NULL)                   // tree empty
+    if (root == NULL)
         return root;
-    if (root->lchild == NULL && root->rchild == NULL)   // root is the only node
-    {
-        delete root;
-        return NULL;
-    }
 
     top = -1;
+    total = 0;
     stack[++top] = root;
+
+    // Save all leaves before deleting any of them.
     while (top != -1)
     {
         ptr = stack[top--];
 
-        child = ptr->lchild;            // check left child
-        if (child != NULL)
+        if (ptr->lchild == NULL && ptr->rchild == NULL)
         {
-            if (child->lchild == NULL && child->rchild == NULL)
-            {
-                delete child;
-                ptr->lchild = NULL;
-            }
-            else
-                stack[++top] = child;
+            values[total] = ptr->info;
+            counts[total] = ptr->count;
+            total++;
         }
-
-        child = ptr->rchild;            // check right child
-        if (child != NULL)
+        else
         {
-            if (child->lchild == NULL && child->rchild == NULL)
-            {
-                delete child;
-                ptr->rchild = NULL;
-            }
-            else
-                stack[++top] = child;
-        }
+            if (ptr->rchild != NULL)
+                stack[++top] = ptr->rchild;
 
-        if (ptr->lchild == NULL && ptr->rchild == NULL)   // AVL: it became a leaf
-            ptr->balance = 0;
+            if (ptr->lchild != NULL)
+                stack[++top] = ptr->lchild;
+        }
     }
+
+    // Delete each original leaf through AVL deletion.
+    for (i = 0; i < total; i++)
+    {
+        for (j = 0; j < counts[i]; j++)
+            root = del(root, values[i]);
+    }
+
     return root;
 }
 
@@ -767,7 +903,8 @@ void func::leftNodes(node *ptr)
 // One menu for all 3 trees. 'type' tells which tree it is.
 node* func::treeMenu(node *root)
 {
-    int ch, x, ht_inc;
+    int ch, x;
+
     do
     {
         if (type == 1)
@@ -776,52 +913,55 @@ node* func::treeMenu(node *root)
             cout << "\n----- REVERSE AVL TREE (Q3) -----" << endl;
         else
             cout << "\n----- STUDENT AVL TREE (Q4) -----" << endl;
+
         cout << "1.  Insert" << endl;
         cout << "2.  Delete" << endl;
-        cout << "3.  Search" << endl;
-        cout << "4.  Preorder" << endl;
-        cout << "5.  Inorder" << endl;
-        cout << "6.  Postorder" << endl;
-        cout << "7.  Q2 Non-recursive traversals" << endl;
-        cout << "8.  Q5 Show + delete terminal nodes" << endl;
-        cout << "9.  Q6 Successor / predecessor" << endl;
-        cout << "10. Q7 Nodes of a level" << endl;
-        cout << "11. Q8 Left nodes" << endl;
+        cout << "3.  Preorder" << endl;
+        cout << "4.  Inorder" << endl;
+        cout << "5.  Postorder" << endl;
+        cout << "6.  Q2 Non-recursive traversals" << endl;
+        cout << "7.  Q5 Show + delete terminal nodes" << endl;
+        cout << "8.  Q6 Successor / predecessor" << endl;
+        cout << "9.  Q7 Nodes of a level" << endl;
+        cout << "10. Q8 Left nodes" << endl;
+        cout << "12. Delete values in a range" << endl;
         if (type == 3)
-            cout << "12. Display all students" << endl;
+            cout << "11. Display all students" << endl;
         cout << "0.  Back" << endl;
+
         cout << "Enter choice: ";
         cin >> ch;
+
         switch (ch)
         {
         case 1:
             cout << "Enter value (Roll No for students): ";
             cin >> x;
-            root = insert(root, x, &ht_inc);
+            root = insert(root, x);
             break;
+
         case 2:
             cout << "Enter value (Roll No for students): ";
             cin >> x;
             root = del(root, x);
             break;
+
         case 3:
-            cout << "Enter value (Roll No for students): ";
-            cin >> x;
-            search(root, x);
-            break;
-        case 4:
             preorder(root);
             cout << endl;
             break;
-        case 5:
+
+        case 4:
             inorder(root);
             cout << endl;
             break;
-        case 6:
+
+        case 5:
             postorder(root);
             cout << endl;
             break;
-        case 7:
+
+        case 6:
             cout << "Preorder : ";
             nrec_pre(root);
             cout << endl << "Inorder  : ";
@@ -830,7 +970,8 @@ node* func::treeMenu(node *root)
             nrec_post(root);
             cout << endl;
             break;
-        case 8:
+
+        case 7:
             cout << "Terminal nodes: ";
             showLeaves(root);
             cout << endl;
@@ -839,30 +980,90 @@ node* func::treeMenu(node *root)
             inorder(root);
             cout << endl;
             break;
-        case 9:
+
+        case 8:
             cout << "Enter value (Roll No for students): ";
             cin >> x;
             succPred(root, x);
             break;
-        case 10:
+
+        case 9:
             cout << "Enter level (root is level 0): ";
             cin >> x;
             level(root, x);
             cout << endl;
             break;
-        case 11:
+
+        case 10:
             leftNodes(root);
             cout << endl;
             break;
-        case 12:
+
+        case 11:
             if (type == 3)
             {
                 cout << "Roll\tName\tAge\tMarks" << endl;
                 displayStudents(root);
             }
             break;
+        case 12:
+{
+    int low, high;
+
+    cout << "Enter lower limit: ";
+    cin >> low;
+
+    cout << "Enter upper limit: ";
+    cin >> high;
+
+    root = delRange(root, low, high);
+
+    break;
+}
         }
     } while (ch != 0);
+
+    return root;
+}
+// balance() is called while returning through the ancestors, as in the book.
+node* func::insert(node *root, int item)
+{
+    int ht_inc;
+    ht_inc = 0;
+    root = insert(root, item, &ht_inc);
+    return root;
+}
+node* func::del(node *root, int item)
+{
+    node *parent, *location;
+    int ht_dec;
+
+    if (root == NULL)
+    {
+        cout << "Tree empty" << endl;
+        return root;
+    }
+
+    find(root, item, &parent, &location);
+
+    if (location == NULL)
+    {
+        cout << "Item not present in tree" << endl;
+        return root;
+    }
+
+    if (location->count > 1)
+    {
+        location->count--;
+        cout << "One copy deleted. Count of " << item
+             << " is now " << location->count << endl;
+        return root;
+    }
+
+    ht_dec = 0;
+    root = del(root, item, &ht_dec);
+
+    cout << item << " deleted" << endl;
     return root;
 }
 
